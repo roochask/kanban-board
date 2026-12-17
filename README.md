@@ -18,22 +18,28 @@ A full-stack Kanban-style task management application built with a modern Turbor
 - Shared `packages/db` for Prisma schema & client
 
 ## Project Structure
-
+ 
 ```bash
 kanban-board/
 ├── apps/
-│   └── backend/                 # Express API
-│       ├── modules/             # Feature modules
-│       │   ├── auth/
-│       │   ├── board/
-│       │   ├── organization/
-│       │   ├── list/
-│       │   └── card/
-│       ├── middleware/          # Auth, validation, error handling
-│       └── lib/                 # Shared utilities (jwt, password, errors)
+│   └── backend/
+│       ├── lib/
+│       ├── middleware/
+│       │   ├── auth.middleware.ts
+│       │   ├── error.middleware.ts
+│       │   ├── requireBoardMember.middleware.ts
+│       │   ├── requireOrgMember.middleware.ts
+│       │   └── validate.middleware.ts
+│       └── modules/
+│           ├── auth/
+│           ├── board/
+│           ├── card/
+│           └── list/
 ├── packages/
-│   └── db/                      # Prisma schema + client
-└── turbo.json
+│   └── db/              # Shared Prisma schema and client
+├── turbo.json
+└── package.json
+```
 
 ## Features
  
@@ -56,30 +62,6 @@ kanban-board/
 - [ ] Rate limiting
 - [ ] Frontend (React)
 - [ ] Real-time updates (WebSockets)
- 
-## Project Structure
- 
-```
-kanban-board/
-├── apps/
-│   └── backend/
-│       ├── lib/
-│       ├── middleware/
-│       │   ├── auth.middleware.ts
-│       │   ├── error.middleware.ts
-│       │   ├── requireBoardMember.middleware.ts
-│       │   ├── requireOrgMember.middleware.ts
-│       │   └── validate.middleware.ts
-│       └── modules/
-│           ├── auth/
-│           ├── board/
-│           ├── card/
-│           └── list/
-├── packages/
-│   └── db/              # Shared Prisma schema and client
-├── turbo.json
-└── package.json
-```
  
 ## Getting Started
  
