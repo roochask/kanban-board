@@ -1,0 +1,277 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum BoardRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum ACTIVITY_TYPE {
+  BOARD_CREATED
+  LIST_CREATED
+  LIST_ARCHIVED
+  CARD_CREATED
+  CARD_ASSIGNEMNT
+  CARD_ARCHIVED
+  COMMENT_ADDED
+  ATTCHAMENT_ADDED
+}
+
+model User {
+  id                  String  @id @default(uuid())
+  email               String  @unique
+  password            String
+  firstName           String
+  lastName            String
+  avatarUrl           String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  cards               Card[]
+  lists               List[]
+  orgCreated          Organization[]
+  boardCreated        Board[]
+  orgMembers          OrganizationMember[]
+  boardMembers        BoardMember[]
+  cardMembers         CardMember[]
+  comments            Comment[]
+  attachments         Attachment[]
+  activities          Activity[]
+}
+
+model Organization {
+  id                  String  @id @default(uuid())
+  name                String  @unique
+  slug                String
+  logoUrl             String?
+  createdById         String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  createdBy           User    @relation(fields: [createdById], references: [id])
+  boards              Board[]
+  members             OrganizationMember[]
+
+  @@index([createdById])
+}
+
+model OrganizationMember {
+  id                  String  @id @default(uuid())
+  userId              String  
+  organizationId      String
+  role                OrgRole
+  joinedAt            DateTime  @default(now())
+
+  user                User  @relation(fields: [userId], references: [id])
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Board {
+  id                  String  @id @default(uuid())
+  title               String
+  description         String
+  backgroundUrl       String?
+  isArchived          Boolean @default(false)
+  isTemplate          Boolean @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  organizationId      String
+  createdById         String
+
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  createdBy           User          @relation(fields: [createdById], references: [id])
+  members             BoardMember[]
+  lists               List[]
+  labels              Label[]
+  activities          Activity[]
+
+  @@index([createdById])
+  @@index([organizationId])
+}
+
+model BoardMember {
+  id                  String  @id @default(uuid())
+  userId              String
+  boardId             String
+  role                BoardRole
+  joinedAt            DateTime  @default(now())
+
+  user                User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  board               Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, boardId])
+  @@index([userId])
+}
+
+model List {
+  id                  String  @id @default(uuid())
+  title               String  
+  position            Float
+  boardId             String
+  createdById         String
+  isArchived          Boolean @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  createdBy           User  @relation(fields: [createdById], references: [id])
+  board               Board @relation(fields: [boardId], references: [id])
+  cards               Card[]
+
+  @@index([boardId])
+}
+
+model Card {
+  id                  String  @id @default(uuid())
+  title               String
+  description         String
+  coverUrl            String?
+  isArchived          Boolean @default(false)
+  listId              String
+  position            Float
+  createdById         String
+  dueDate             DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  list                List  @relation(fields: [listId], references: [id], onDelete: Cascade)
+  createdBy           User  @relation(fields: [createdById], references: [id])
+  assignees           CardMember[]
+  label               CardLabel[]
+  checklists          CheckList[]
+  comments            Comment[]
+  attachments         Attachment[]
+  activities          Activity[]
+
+  @@index([listId, position])
+}
+
+model CardMember {
+  id                  String  @id @default(uuid())
+  userId              String
+  cardId              String
+  assignedAt          DateTime  @default(now())
+
+  card                Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user                User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, userId])
+  @@index([userId])
+}
+
+model Label {
+  id                  String  @id @default(uuid())
+  name                String
+  color               String
+  boardId             String
+
+  board               Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards               CardLabel[]
+
+  @@unique([boardId, name])
+}
+
+model CardLabel {
+  cardId              String
+  labelId             String
+
+  card                Card  @relation(fields: [cardId], references: [id])
+  label               Label @relation(fields: [labelId], references: [id])
+
+  @@id([cardId, labelId])
+}
+
+model CheckList {
+  id                  String  @id @default(uuid())
+  title               String
+  position            Float
+  cardId              String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  items               CheckListItem[]
+  card                Card  @relation(fields: [cardId], references: [id])
+
+  @@index([cardId])
+}
+
+model CheckListItem {
+  id                  String  @id @default(uuid())
+  text                String
+  isChecked           Boolean @default(false)
+  position            Float
+  checkListId         String
+
+  checkList           CheckList @relation(fields: [checkListId], references: [id], onDelete: Cascade)
+
+  @@index([checkListId, position])
+}
+
+model Comment {
+  id                  String  @id @default(uuid())
+  text                String
+  cardId              String
+  authorId            String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  card                Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  author              User  @relation(fields: [authorId], references: [id])
+
+  @@index([cardId, createdAt])
+}
+
+model Activity {  
+  id                  String @id @default(uuid())
+  type                ACTIVITY_TYPE
+  metadata            Json?
+  createdAt           DateTime  @default(now())
+  cardId              String?
+  boardId             String
+  userId              String
+
+  card                Card?  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  board               Board @relation(fields: [boardId], references: [id])
+  user                User  @relation(fields: [userId], references: [id])
+
+  @@index([boardId, createdAt])
+  @@index([cardId])
+}
+
+model Attachment {
+  id                String  @id @default(uuid())
+  fileName          String
+  fileUrl           String
+  fileSize          Int?
+  fileType          String?
+  createdAt         DateTime  @default(now())
+  uploadedById      String
+  cardId            String
+
+  uploadedBy        User  @relation(fields: [uploadedById], references: [id])
+  card              Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId])
+}
